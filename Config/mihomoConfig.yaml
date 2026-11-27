@@ -788,5 +788,5 @@ rules:
   - RULE-SET,facebook_ip,Meta
   - RULE-SET,netflix_ip,Netflix
   - RULE-SET,spotify_ip,Spotify
-  - MATCH,漏网之鱼
+  - MATCH,直连
   - NETWORK,UDP,REJECT

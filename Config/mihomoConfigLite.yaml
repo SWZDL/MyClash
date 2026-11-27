@@ -547,5 +547,5 @@ rules:
   - RULE-SET,google_ip,Google
   - RULE-SET,telegram_ip,Telegram
   - RULE-SET,steam_ip,Steam
-  - MATCH,漏网之鱼
+  - MATCH,直连
   - NETWORK,UDP,REJECT
