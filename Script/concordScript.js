@@ -2000,7 +2000,6 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
     }),
     nameserver: foreignDNS,
     'nameserver-policy': {
-      '*': 'system',
       'rule-set:private': 'system',
       'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT'],
       'rule-set:cn': chinaDNS,
@@ -2068,7 +2067,6 @@ function main(config) {
     'RULE-SET,private_ip,DIRECT',
     ...functionalIpRules,
     `MATCH,${ruleOptionsEnable.极简国内外分流模式 ? '默认代理' : '漏网之鱼'}`,
-    'NETWORK,UDP,REJECT',
   ];
 
   newConfig['mixed-port'] = 7890;

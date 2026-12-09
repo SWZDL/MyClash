@@ -101,7 +101,6 @@ dns:
   default-nameserver: *defaultDNS
   proxy-server-nameserver: *proxyServerDNS
   nameserver-policy:
-    '*': 'system'
     'rule-set:private': 'system'
     'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT']
     'rule-set:cn': *chinaDNS
@@ -548,4 +547,3 @@ rules:
   - RULE-SET,telegram_ip,Telegram
   - RULE-SET,steam_ip,Steam
   - MATCH,直连
-  - NETWORK,UDP,REJECT

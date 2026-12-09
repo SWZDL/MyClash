@@ -102,7 +102,6 @@ dns:
   proxy-server-nameserver: *proxyServerDNS
   nameserver: *foreignDNS
   nameserver-policy:
-    '*': 'system'
     'rule-set:private': 'system'
     'rule-set:douyin': ['180.184.1.1#DIRECT', '180.184.2.2#DIRECT']
     'rule-set:cn': *chinaDNS
@@ -789,4 +788,3 @@ rules:
   - RULE-SET,netflix_ip,Netflix
   - RULE-SET,spotify_ip,Spotify
   - MATCH,直连
-  - NETWORK,UDP,REJECT
