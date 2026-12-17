@@ -2,7 +2,7 @@
 #  concord配置（全量版，含 Tailscale）
 #  作者：AIsouler
 #  原仓库：https://github.com/AIsouler/MyClash
-#  配置链接：https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/concordConfigTailscale.yaml
+#  配置链接：https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml
 #  兼容说明：已按 Concord 兼容性文档移除不支持的参数（path-in-bundle、external-ui、tun.auto-redirect、external-controller）
 #  友情推荐，非常好用、省电且内存占用低的代理软件：https://github.com/appshubcc/Bettbox
 #  本文件由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale

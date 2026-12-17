@@ -88,10 +88,12 @@ def generate():
         raise RuntimeError("基础配置已包含 Tailscale 策略组，请检查生成脚本")
 
     text = text.replace("#  concord配置（全量版）", "#  concord配置（全量版，含 Tailscale）", 1)
-    text = text.replace(
-        "https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/concordConfig.yaml",
-        "https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/concordConfigTailscale.yaml",
-        1,
+    text = re.sub(
+        r"^#  配置链接：.*concordConfig\.yaml.*$",
+        "#  配置链接：https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml",
+        text,
+        count=1,
+        flags=re.M,
     )
     header_note = "#  本文件由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale"
     if header_note not in text:

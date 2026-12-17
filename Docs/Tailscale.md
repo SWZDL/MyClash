@@ -11,6 +11,7 @@ Tailscale 只在独立的 [concordConfigTailscale.yaml](../Config/concordConfigT
 ## 使用方法
 
 1. 在 FlClash（Concord 内核）中导入 `Config/concordConfigTailscale.yaml`，或下载后编辑再导入。
+   在线地址：`https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml`
 2. 把 `proxy-providers.provider1.url` 换成你的订阅链接；订阅需要解密时填写 `age-secret-key`。
 3. 按需修改 `mesh.tailscale`：
    - `auth-key`：填入你自己的 Tailscale 预授权 Key（`tskey-auth-...`）；也可以留空，在客户端完成交互登录。
