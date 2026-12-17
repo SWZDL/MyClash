@@ -12,6 +12,7 @@
 | 图标边缘 / 接缝有瑕疵     | §5 共性瑕疵的审查与规整方法         |
 | 动某个具体文件之前        | §4 逐文件处置记录（含"勿回退"清单） |
 | 同步命名 / URL / 引用     | §6 命名与引用                       |
+| 改策略组 / Bettbox 显示   | §10 Bettbox 图形化界面约定          |
 | 校验与收尾                | §7 校验方法、§8 环境与踩坑          |
 
 ---
@@ -22,11 +23,11 @@
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 原始位图参考                     | `Icons/png/<Name>.png`                                                                                                                                                                                                       |
 | 统一化矢量（对外提供的就是这套） | `Icons/svg/<Name>.svg`                                                                                                                                                                                                       |
-| 命名                             | PascalCase、无下划线/连字符；png 与 svg **同名一一对应**（当前 40 对）                                                                                                                                                       |
+| 命名                             | PascalCase、无下划线/连字符；png 与 svg **同名一一对应**（当前 43 对）                                                                                                                                                       |
 | 引用格式                         | `https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/<Name>.svg`；**JS 脚本里前缀已提为 `iconBaseUrl`**，写成 `` `${iconBaseUrl}<Name>.svg` ``；YAML 不支持变量，仍写全量                                         |
-| 引用位置                         | `Script/mihomoScript.js`（43）、`Script/Script.js`（24）、`Config/mihomoConfig.yaml`（36）、`Config/mihomoConfigLite.yaml`（18）（共 121 处）                                                                                |
+| 引用位置                         | `Script/mihomoScript.js`（45）、`Script/Script.js`（24）、`Config/mihomoConfig.yaml`（37）、`Config/mihomoConfigLite.yaml`（18）（共 124 处）                                                                                |
 | 规则集引用                       | 脚本里已提为 `const ruleSetBaseUrl`（`…/gh/appshubcc/bett-rules@meta/geo/`），写成 `` `${ruleSetBaseUrl}geosite/<name>.mrs` ``；`path-in-bundle` 是包内本地路径，与之无关；当前所有规则集都走这个前缀，无第三方全量 URL 例外 |
-| 回归测试                         | `node Test/run-tests.js`（改过脚本必跑，当前 194 项；含 ES2026 语法检查与 QuickJS 实跑 `main()`）                                                                                                                            |
+| 回归测试                         | `pnpm test`（= `node Test/run-tests.js`，改过脚本必跑；含 Node 单元/集成测试与 QuickJS 实跑 `main()`）                                                                                                                     |
 
 ---
 
@@ -748,7 +749,7 @@ Singapore 实测：`C1 (249.4028, 330.6168) R1 132.9217`（rms 0.72）、`C2 (34
 - 改法：只改最外层 `transform` —— `translate(512 + k(tx-512), 512 + k(ty-512)) scale(k·s)`，绕画布中心等比缩放，居中关系不变，无需重量包围盒；余量满足 `m₂ = 512 − k(512 − m₁)`。
 - ⚠️ **写文件时保留原有行尾**（工作区是 CRLF，`core.autocrlf=true`）：用 `open(..., newline="")` 读写；否则行尾被改成 LF，虽然 `git diff` 看不出来，但工作区会变成 LF/CRLF 混杂。
 
-**当前白名单（5 个，分两档；2026-09-28 用户定稿，2026-10-28 增补 Home）**
+**当前白名单（6 个，分两档；2026-09-28 用户定稿，2026-10-28 增补 Home，2026-12-15 增补 Smart）**
 
 | 档                   | 图标            | 形状                   | 判定依据（实测）                                                              |
 | -------------------- | --------------- | ---------------------- | ----------------------------------------------------------------------------- |
@@ -757,6 +758,7 @@ Singapore 实测：`C1 (249.4028, 330.6168) R1 132.9217`（rms 0.72）、`C2 (34
 | **−5%**（`k=0.95`）  | `PikPak.svg`    | **四角弧形的方形徽章** | 角窗墨迹 **41%**、圆角 r≈短边 6.2%                                            |
 | **−5%**（`k=0.95`）  | `Static.svg`    | **四角弧形的方形徽章** | 角窗墨迹 **19%**、圆角 r≈短边 8.0%                                            |
 | **−5%**（`k=0.95`）  | `Home.svg`      | 房子（宽扁，非方形）   | **用户 2026-10-28 直接点名**「等比缩小 5%」，不按形状判定（§1.1 第 2 条示例） |
+| **−5%**（`k=0.95`）  | `Smart.svg`     | ULB 图案（宽扁）       | **用户 2026-12-15 直接点名**「等比例缩小 5%」，不按形状判定（§1.1 第 2 条示例） |
 
 **「四角弧形 vs 尖角」怎么判（实测口径）**：渲染 1024 后取墨迹包围盒，切四个角窗（边长 = 短边 12%）看墨迹占比 —— **≈100% = 尖角方形**（Microsoft / EHentai），**20~45% = 四角弧形**（PikPak / Static）；也可沿对角线找墨迹起点估圆角半径。⚠️ 这个判定只用来**分类现有白名单**，仍不许用它自动扩张白名单（见 §1.1 第 2 条）。
 
@@ -835,6 +837,7 @@ Start-Process -FilePath "<python.exe>" -ArgumentList '-m','http.server','8765','
 - 与参考图比：`Icons/png/<Name>.png` 同尺寸渲染后逐像素/逐行比色。
 - 铺满复核：新文件渲染后测可见盒，**最长边应正好 100%（1024）**，另一方向按比例、居中。
 - 改过脚本/配置：`node Test/run-tests.js` 必须全绿。
+- 代码格式必须满足仓库要求：按根目录 `.prettierrc.json`（2 空格、单引号、行宽 120、尾逗号 `all`、行尾 `auto` = 保留文件原有 CRLF/LF）排版，版本由根 `package.json` 固定（prettier **3.10.1**，勿随意升级）；包管理器为 pnpm（根 `package.json` 固定 `packageManager`，`Test/` 是 workspace 成员），`pnpm install && pnpm format` 与 CI 完全一致，别提交与它不符的代码。
 - 收尾：删掉所有临时脚本/校验页/中间产物（用户明确要求过），`Test/` 只应保留 `lib/ node_modules/ suites/ package.json package-lock.json README.md run-tests.js`。
 
 ---
@@ -850,8 +853,19 @@ Start-Process -FilePath "<python.exe>" -ArgumentList '-m','http.server','8765','
 
 ---
 
-## 9. 当前图标清单（40）
+## 9. 当前图标清单（43）
 
-`AdBlock, Airport, America, Apple, Auto, Available, Bitcoin, Bypass, OpenAI, China, EHentai, Emby, Fcm, GitHub, Global, Google, Home, HongKong, Japan, Line, Meta, Microsoft, Netflix, PayPal, Patreon, PikPak, Proxy, RoundRobin, Server, Singapore, Spotify, Stack, Static, Steam, Taiwan, Telegram, TikTok, Twitter, WorldMap, YouTube`
+`AdBlock, Airport, America, Apple, Auto, Available, Bitcoin, Bypass, OpenAI, China, EHentai, Emby, Fcm, GitHub, Global, Google, Home, HongKong, Japan, Korea, Line, Meta, Microsoft, Netflix, PayPal, Patreon, PikPak, Proxy, Reddit, RoundRobin, Server, Singapore, Smart, Spotify, Stack, Static, Steam, Taiwan, Telegram, TikTok, Twitter, WorldMap, YouTube`
 
 每个文件里都已烘焙好 `translate(tx ty) scale(s)`，需要复现规则时直接读该文件的 `transform` 即可。
+
+---
+
+## 10. Bettbox 图形化界面约定（策略组图标与页面层级）
+
+2026-12-03 用户明确纠正，判「死代码」时**不能只做 JS 引用搜索**：`serviceConfigs` 是给 Bettbox 读的数据契约，部分字段只在图形化界面里被消费。
+
+- ⚠️ **策略组图标只认 `serviceConfigs` 里的 `icon` 字段**：只有在 `serviceConfigs`（含展开进来的 `regionServiceConfigs` 地区组条目）里定义了 `icon`，Bettbox 的图形化界面才会显示该策略组的图标。`createRegionGroup` 用 `regionDefinitions` 的 `icon` 生成的组对象、以及 `regionDefinitions` 自身的 `icon`，都不负责 GUI 显示。因此 `regionServiceConfigs` 的 `icon: region.icon` 即使没有 JS 代码读取，也**不是死代码，禁止删除**。
+- **页面层级由 `Compatible_With_Bettbox.policyGroupOptions` 决定**：该数组来自 `serviceConfigs.map((svc) => svc.name)`。只有列在其中的策略组会显示在**二级页面**；没有列进去的策略组一律显示在**三级页面**。新增/删除策略组时要同步考虑它应该出现在哪一层。
+- 对照（本次确属死代码、已删除）：`regionServiceConfigs.baseOption` 无任何读取点——地区组由 `buildRegionGroups → createRegionGroup` 独立构建并直接使用 `selectBaseOption`，且这些条目会被 `serviceConfigs.filter((svc) => !svc.isRegionGroup)` 排除，到不了消费 `svc.baseOption` 的分流组循环。
+- **concord 版例外（2026-12-14，用户要求）**：`concordScript.js` / `concordScriptLite.js` 已移除 Bettbox 适配——不再声明 `Compatible_With_Bettbox` / `policyGroupOptions` / `regionServiceConfigs`，`serviceConfigs` 只保留基础组与分流组，`buildFunctionalGroups` 直接遍历 `serviceConfigs`；`ruleOptionsEnable` 及所有分支逻辑保持不变。本节第 1、2 条只约束 mihomo 版（`Script.js` / `mihomoScript.js`），不要把上述字段加回 concord 版。
