@@ -95,7 +95,10 @@ def generate():
         count=1,
         flags=re.M,
     )
-    header_note = "#  本文件由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale"
+    header_note = (
+        "#  本文件是 YAML 配置（不是覆写脚本）：请在配置页通过URL导入，不要粘贴到配置脚本\n"
+        "#  由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale"
+    )
     if header_note not in text:
         header_end = text.find("#  ---------------------")
         if header_end != -1:

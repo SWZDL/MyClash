@@ -2,6 +2,9 @@
 
 Tailscale 只在独立的 [concordConfigTailscale.yaml](../Config/concordConfigTailscale.yaml) 中启用，不再注入默认配置或覆写脚本。其他设备继续使用不含 Tailscale 的 `concordConfig.yaml`、`mihomoConfig.yaml` 或对应脚本即可。
 
+> [!IMPORTANT]
+> 本文件是静态 YAML 配置，不是 JavaScript 覆写脚本。请使用 FlClash「配置页 → 导入 → 通过URL导入」添加为独立配置。若粘贴到某个配置的「扩展模式 → 配置脚本」中，JS 引擎会把首行 YAML 注释 `#` 当成语法并报 `invalid first character of private name at eval_script:1:1`。
+
 ## 适用内核
 
 本文件使用 Concord 的顶层 `mesh.tailscale` 配置（`enable: true`）。不要把 Tailscale 写回 `proxies` 或覆写脚本：Concord 会搁置 `proxies` 中 `type: tailscale` 的节点，并提示 `proxy type 'tailscale' is not supported; use 'mesh.tailscale' instead`。
@@ -10,8 +13,7 @@ Tailscale 只在独立的 [concordConfigTailscale.yaml](../Config/concordConfigT
 
 ## 使用方法
 
-1. 在 FlClash（Concord 内核）中导入 `Config/concordConfigTailscale.yaml`，或下载后编辑再导入。
-   在线地址：`https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml`
+1. 打开 FlClash「配置」页，点击「导入 → 通过URL导入」，粘贴在线地址 `https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml`（或下载后通过文件导入）；不要把该地址填进「扩展模式 → 配置脚本」。
 2. 把 `proxy-providers.provider1.url` 换成你的订阅链接；订阅需要解密时填写 `age-secret-key`。
 3. 按需修改 `mesh.tailscale`：
    - `auth-key`：填入你自己的 Tailscale 预授权 Key（`tskey-auth-...`）；也可以留空，在客户端完成交互登录。

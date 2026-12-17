@@ -5,7 +5,8 @@
 #  配置链接：https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml
 #  兼容说明：已按 Concord 兼容性文档移除不支持的参数（path-in-bundle、external-ui、tun.auto-redirect、external-controller）
 #  友情推荐，非常好用、省电且内存占用低的代理软件：https://github.com/appshubcc/Bettbox
-#  本文件由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale
+#  本文件是 YAML 配置（不是覆写脚本）：请在配置页通过URL导入，不要粘贴到配置脚本
+#  由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale
 #  ---------------------
 
 # --- 锚点定义 (通用属性) ---

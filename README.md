@@ -120,9 +120,9 @@ https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/mihomoConfig.yaml
 https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/mihomoConfigLite.yaml
 ```
 
-### Tailscale（独立配置）
+### Tailscale（独立配置，不是覆写脚本）
 
-默认配置与覆写脚本均不再包含 Tailscale。需要 Tailscale 的 FlClash（Concord 内核）设备，请单独使用 [concordConfigTailscale.yaml](/Config/concordConfigTailscale.yaml)，导入后填写自己的订阅链接与 `mesh.tailscale.auth-key`，详见 [Tailscale 独立配置说明](/Docs/Tailscale.md)。
+默认配置与覆写脚本均不再包含 Tailscale。需要 Tailscale 的 FlClash（Concord 内核）设备，请在「配置」页点击「导入 → 通过URL导入」单独添加 [concordConfigTailscale.yaml](/Config/concordConfigTailscale.yaml)，**不要**粘贴到「扩展模式 → 配置脚本」中（那是 JS 覆写脚本入口）。导入后填写自己的订阅链接与 `mesh.tailscale.auth-key`，详见 [Tailscale 独立配置说明](/Docs/Tailscale.md)。
 
 ```text
 https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml
