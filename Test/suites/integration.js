@@ -597,10 +597,7 @@ function runIntegrationTests(h, api, fx, loadScript, scriptFile) {
 
   // ---------------- 代理 IP 版本优先 ----------------
   h.section('集成测试 · 代理IP版本优先');
-  // <<<TAILSCALE-TEST>>>
-  // Tailscale 节点不属于订阅节点, 从测试的订阅节点集合中排除
-  const nonDirectProxies = (out) => out.proxies.filter((p) => p.type !== 'direct' && p.name !== 'TAILSCALE');
-  // <<<TAILSCALE-TEST-END>>>
+  const nonDirectProxies = (out) => out.proxies.filter((p) => p.type !== 'direct');
   h.test('代理IPV4优先=true → 订阅节点统一为 ipv4-prefer，自定义/直连节点不受影响', () => {
     // 注入带 ip-version 的自定义节点，验证其不参与改写
     const customApi = loadScript(scriptFile, (code) =>

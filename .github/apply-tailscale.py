@@ -1,272 +1,140 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-幂等注入 Tailscale 自定义配置到 Config/*.yaml 与 Script/*.js（全量版/精简版）
+"""从 Config/concordConfig.yaml 生成独立的 Tailscale 配置。
+
+主配置文件与覆写脚本不再包含 Tailscale；只有
+Config/concordConfigTailscale.yaml 使用 Concord 的 mesh.tailscale。
 
 用法: python3 .github/apply-tailscale.py
-
-设计说明:
-- 每个注入块用成对标记包裹 (<<<TAILSCALE-XXX>>> / <<<TAILSCALE-XXX-END>>>)
-- 若标记已存在: 直接替换标记之间的内容(可自动更新 auth-key 等);
-  标记匹配容忍任意行首缩进, 兼容上游 merge 后残留的旧格式标记
-- 若标记不存在: 在锚点位置插入完整块
-- 注入块内容与 prettier 输出保持一致, 避免 format job 来回改动
-- 可重复执行, 用于 GitHub Actions 同步上游后重新注入自定义改动
-- 同时修补 Test/suites/integration.js, 将 TAILSCALE 节点从测试的订阅节点集合中排除
-
-auth-key 从环境变量 TAILSCALE_AUTH_KEY 读取(GitHub Actions 由 Secrets 注入),
-变更时更新 Secret 后重新运行本脚本, 生成文件中的旧 key 会被自动替换。
 """
-import os
 import re
 import sys
+from pathlib import Path
 
-AUTH_KEY = os.environ.get("TAILSCALE_AUTH_KEY", "").strip()
-
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "Config" / "concordConfig.yaml"
+TARGET = ROOT / "Config" / "concordConfigTailscale.yaml"
 ICON_NETWORK = "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Network.png"
-ICON_CHINA_MAP = "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/China_Map.png"
 HOSTNAME = "flclash-android"
 
-_MARKER_RE_CACHE = {}
+MESH_LINES = [
+    "# Tailscale（仅本文件启用；请填入自己的预授权 Key，留空则在客户端交互登录）",
+    "# 多台设备请按需修改 hostname，state-dir 由内核按数据目录解析",
+    "mesh:",
+    "  tailscale:",
+    "    enable: true",
+    f"    hostname: {HOSTNAME}",
+    "    auth-key: '' # 填入 tskey-auth-...；留空则走交互式登录",
+    "    control-url: https://controlplane.tailscale.com",
+    "    state-dir: ./tailscale",
+    "    ephemeral: false",
+    "    accept-routes: true",
+]
 
+GROUP_LINES = [
+    "  # Tailscale 策略组（使用 Concord 内置 TAILSCALE 出站）",
+    "  - name: 'Tailscale'",
+    "    <<: *group_common_select",
+    "    proxies: ['TAILSCALE', '直连']",
+    f"    icon: '{ICON_NETWORK}'",
+]
 
-def _marker_re(marker):
-    """标记正则: 行首任意缩进 + 标记文本(缩进无关, 兼容新旧格式)"""
-    if marker not in _MARKER_RE_CACHE:
-        _MARKER_RE_CACHE[marker] = re.compile(
-            r"^[ \t]*" + re.escape(marker) + r"[ \t]*$", re.M
-        )
-    return _MARKER_RE_CACHE[marker]
-
-
-# ---------------------------------------------------------------- 注入块定义
-# 注意: 块内容 = prettier 格式化后的最终形态, 修改时请先跑 prettier 确认
-
-def yaml_proxy_block():
-    return f"""  # <<<TAILSCALE-PROXY>>>
-  - name: TAILSCALE
-    type: tailscale
-    hostname: {HOSTNAME}
-    auth-key: {AUTH_KEY}
-    control-url: https://controlplane.tailscale.com
-    state-dir: ./tailscale
-    ephemeral: false
-    udp: true
-    accept-routes: true
-    ip-version: ipv4-prefer
-# <<<TAILSCALE-PROXY-END>>>"""
-
-
-def yaml_group_block():
-    return f"""  # <<<TAILSCALE-GROUP>>>
-  # Tailscale 策略组
-  - name: 'Tailscale'
-    <<: *group_common_select
-    proxies: ['TAILSCALE', '直连']
-    icon: '{ICON_NETWORK}'
-  # <<<TAILSCALE-GROUP-END>>>"""
-
-
-def yaml_rules_block():
-    return """  # <<<TAILSCALE-RULES>>>
-  # Tailscale 网段优先（置于最前）
-  - IP-CIDR,100.64.0.0/10,Tailscale,no-resolve
-  - IP-CIDR,100.100.100.100/32,Tailscale,no-resolve
-  - DOMAIN-SUFFIX,ts.net,Tailscale
-  # <<<TAILSCALE-RULES-END>>>"""
-
-
-def js_rules_block():
-    return """    // <<<TAILSCALE-RULES>>>
-    // Tailscale 网段优先（置于最前）
-    'IP-CIDR,100.64.0.0/10,Tailscale,no-resolve',
-    'IP-CIDR,100.100.100.100/32,Tailscale,no-resolve',
-    'DOMAIN-SUFFIX,ts.net,Tailscale',
-    // <<<TAILSCALE-RULES-END>>>"""
-
-
-def js_proxy_block():
-    # 适配上游新结构: 脚本在 main() 末尾用 newConfig['proxies'] 汇总节点
-    return f"""  // <<<TAILSCALE-PROXY>>>
-  // 幂等: 脚本被重复应用(全局+订阅)时, 去重所有节点并注入 TAILSCALE
-  const seenNames = new Set();
-  newConfig['proxies'] = newConfig['proxies'].filter((p) => {{
-    if (!p || !p.name) return true;
-    if (seenNames.has(p.name)) return false;
-    seenNames.add(p.name);
-    return true;
-  }});
-  if (!newConfig['proxies'].some((p) => p.name === 'TAILSCALE')) {{
-    newConfig['proxies'].push({{
-      name: 'TAILSCALE',
-      type: 'tailscale',
-      hostname: '{HOSTNAME}',
-      'auth-key': '{AUTH_KEY}',
-      'control-url': 'https://controlplane.tailscale.com',
-      'state-dir': './tailscale',
-      ephemeral: false,
-      udp: true,
-      'accept-routes': true,
-      'ip-version': 'ipv4-prefer',
-    }});
-  }}
-  // <<<TAILSCALE-PROXY-END>>>"""
-
-
-def js_group_block():
-    return f"""  // <<<TAILSCALE-GROUP>>>
-  // functionalGroups 每次运行都会重新构建, 天然唯一, 直接追加即可
-  functionalGroups.push({{
-    ...selectBaseOption,
-    name: 'Tailscale',
-    proxies: ['TAILSCALE', '直连'],
-    icon: '{ICON_NETWORK}',
-  }});
-  // <<<TAILSCALE-GROUP-END>>>"""
-
-
-def js_test_proxies_block():
-    # 上游测试把 out.proxies 里非 direct 的节点都当作订阅节点断言,
-    # 需将注入的 TAILSCALE 排除, 否则 ip-version 相关用例失败
-    return """  // <<<TAILSCALE-TEST>>>
-  // Tailscale 节点不属于订阅节点, 从测试的订阅节点集合中排除
-  const nonDirectProxies = (out) => out.proxies.filter((p) => p.type !== 'direct' && p.name !== 'TAILSCALE');
-  // <<<TAILSCALE-TEST-END>>>"""
-
-
-# ---------------------------------------------------------------- 目标文件配置
-
-# (文件路径, 注入块列表)
-# 每个注入块: (begin_marker, end_marker, block, anchor, replace_anchor, blank_line)
-#   anchor 在块不存在时使用: 将块插入到 anchor 之后
-#   replace_anchor=True: 用 block 直接替换 anchor(改写既有语句)
-#   blank_line=False: anchor 与块之间不插空行(数组/列表首元素, prettier 会移除空行)
-TARGETS = [
-    (
-        "Config/mihomoConfig.yaml",
-        [
-            ("# <<<TAILSCALE-PROXY>>>", "# <<<TAILSCALE-PROXY-END>>>",
-             yaml_proxy_block(),
-             "  - { name: '🇨🇳 直连 | 双栈', type: direct }\n"),
-            ("# <<<TAILSCALE-GROUP>>>", "# <<<TAILSCALE-GROUP-END>>>",
-             yaml_group_block(),
-             "    icon: 'https://cdn.jsdmirror.com/gh/AIsouler/MyClash@main/Icons/svg/China.svg'\n"),
-            ("# <<<TAILSCALE-RULES>>>", "# <<<TAILSCALE-RULES-END>>>",
-             yaml_rules_block(),
-             "rules:\n", False, False),
-        ],
-    ),
-    (
-        "Config/mihomoConfigLite.yaml",
-        [
-            ("# <<<TAILSCALE-PROXY>>>", "# <<<TAILSCALE-PROXY-END>>>",
-             yaml_proxy_block(),
-             "  - { name: '🇨🇳 直连 | 双栈', type: direct }\n"),
-            ("# <<<TAILSCALE-GROUP>>>", "# <<<TAILSCALE-GROUP-END>>>",
-             yaml_group_block(),
-             "    icon: 'https://cdn.jsdmirror.com/gh/AIsouler/MyClash@main/Icons/svg/China.svg'\n"),
-            ("# <<<TAILSCALE-RULES>>>", "# <<<TAILSCALE-RULES-END>>>",
-             yaml_rules_block(),
-             "rules:\n", False, False),
-        ],
-    ),
-    (
-        "Script/mihomoScript.js",
-        [
-            ("// <<<TAILSCALE-RULES>>>", "// <<<TAILSCALE-RULES-END>>>",
-             js_rules_block(),
-             "  newConfig['rules'] = [\n", False, False),
-            ("// <<<TAILSCALE-PROXY>>>", "// <<<TAILSCALE-PROXY-END>>>",
-             js_proxy_block(),
-             "  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];\n"),
-            ("// <<<TAILSCALE-GROUP>>>", "// <<<TAILSCALE-GROUP-END>>>",
-             js_group_block(),
-             "  functionalGroups.push({\n    ...selectBaseOption,\n    name: '漏网之鱼',\n    proxies: ['默认代理', '直连', ...groupNamesOfSelect],\n    icon: `${iconBaseUrl}Stack.svg`,\n  });\n"),
-        ],
-    ),
-    (
-        "Script/Script.js",
-        [
-            ("// <<<TAILSCALE-RULES>>>", "// <<<TAILSCALE-RULES-END>>>",
-             js_rules_block(),
-             "  newConfig['rules'] = [\n", False, False),
-            ("// <<<TAILSCALE-PROXY>>>", "// <<<TAILSCALE-PROXY-END>>>",
-             js_proxy_block(),
-             "  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];\n"),
-            ("// <<<TAILSCALE-GROUP>>>", "// <<<TAILSCALE-GROUP-END>>>",
-             js_group_block(),
-             "  functionalGroups.push({\n    ...selectBaseOption,\n    name: '漏网之鱼',\n    proxies: ['默认代理', '直连', ...groupNamesOfSelect],\n    icon: `${iconBaseUrl}Stack.svg`,\n  });\n"),
-        ],
-    ),
-    (
-        "Test/suites/integration.js",
-        [
-            ("// <<<TAILSCALE-TEST>>>", "// <<<TAILSCALE-TEST-END>>>",
-             js_test_proxies_block(),
-             "  const nonDirectProxies = (out) => out.proxies.filter((p) => p.type !== 'direct');\n",
-             True),
-        ],
-    ),
+RULES_LINES = [
+    "  # Tailscale 网段优先（置于最前）",
+    "  - IP-CIDR,100.64.0.0/10,Tailscale,no-resolve",
+    "  - IP-CIDR,100.100.100.100/32,Tailscale,no-resolve",
+    "  - DOMAIN-SUFFIX,ts.net,Tailscale",
 ]
 
 
-# ---------------------------------------------------------------- 注入逻辑
+def find_top_level_section(lines, key):
+    pattern = re.compile(rf"^{re.escape(key)}:\s*$")
+    start = next((i for i, line in enumerate(lines) if pattern.match(line)), None)
+    if start is None:
+        raise RuntimeError(f"未找到顶层配置段: {key}:")
 
-def apply_block(text, begin, end, block, anchor, replace_anchor=False, blank_line=True):
-    """若标记已存在则整体替换, 否则在 anchor 后插入。返回 (新文本, 是否修改)
+    end = start + 1
+    while end < len(lines):
+        line = lines[end]
+        if line and not line[0].isspace() and not line.startswith("#"):
+            break
+        end += 1
+    return start, end
 
-    - 标记按整行匹配且容忍任意行首缩进(兼容旧格式标记的过渡替换)
-    - replace_anchor=True 时用 block 直接替换 anchor(适用于需要改写既有语句的场景)
-    - blank_line=False 时 anchor 与 block 之间不插入空行
-    """
-    block = block.strip("\n") + "\n"
-    begin_re = _marker_re(begin)
-    end_re = _marker_re(end)
 
-    m = begin_re.search(text)
-    if m:
-        begin_start = m.start()
-        # blank_line=False 的块(数组/列表首元素)不允许前置空行,
-        # 替换时吞掉标记前残留的一个空行(旧格式注入遗留)
-        if not blank_line and text[begin_start - 2:begin_start] == "\n\n":
-            begin_start -= 1
-        m_end = end_re.search(text, m.end())
-        if not m_end:
-            raise RuntimeError(f"标记 {begin} 缺少结束标记 {end}")
-        line_end = text.find("\n", m_end.end())
-        if line_end == -1:
-            line_end = len(text)
+def trim_trailing_separators(lines, start, end):
+    idx = end
+    while idx > start + 1 and (
+        not lines[idx - 1].strip() or lines[idx - 1].lstrip().startswith("#")
+    ):
+        idx -= 1
+    return idx
+
+
+def insert_block(lines, idx, block):
+    chunk = [""] + block
+    if idx < len(lines) and lines[idx].strip():
+        chunk.append("")
+    lines[idx:idx] = chunk
+
+
+def generate():
+    with open(SOURCE, encoding="utf-8", newline="") as f:
+        text = f.read().replace("\r\n", "\n").replace("\r", "\n")
+
+    if re.search(r"^mesh:\s*$", text, re.M):
+        raise RuntimeError("基础配置已包含顶层 mesh: 段，请检查生成脚本")
+    if "- name: 'Tailscale'" in text:
+        raise RuntimeError("基础配置已包含 Tailscale 策略组，请检查生成脚本")
+
+    text = text.replace("#  concord配置（全量版）", "#  concord配置（全量版，含 Tailscale）", 1)
+    text = text.replace(
+        "https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/concordConfig.yaml",
+        "https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/concordConfigTailscale.yaml",
+        1,
+    )
+    header_note = "#  本文件由 .github/apply-tailscale.py 生成；仅此配置启用 Concord mesh.tailscale"
+    if header_note not in text:
+        header_end = text.find("#  ---------------------")
+        if header_end != -1:
+            text = text[:header_end] + header_note + "\n" + text[header_end:]
         else:
-            line_end += 1
-        return text[:begin_start] + block + text[line_end:], True
+            text = header_note + "\n" + text
 
-    if anchor not in text:
-        raise RuntimeError(f"锚点未找到: {anchor[:60]!r} ({begin})")
-    if replace_anchor:
-        return text.replace(anchor, block, 1), True
-    sep = "" if not blank_line else "\n"
-    return text.replace(anchor, anchor + sep + block, 1), True
+    lines = text.split("\n")
+
+    proxies_start, proxies_end = find_top_level_section(lines, "proxies")
+    mesh_idx = trim_trailing_separators(lines, proxies_start, proxies_end)
+    insert_block(lines, mesh_idx, MESH_LINES)
+
+    groups_start, groups_end = find_top_level_section(lines, "proxy-groups")
+    group_idx = trim_trailing_separators(lines, groups_start, groups_end)
+    insert_block(lines, group_idx, GROUP_LINES)
+
+    rules_start, _ = find_top_level_section(lines, "rules")
+    lines[rules_start + 1:rules_start + 1] = RULES_LINES
+
+    result = "\n".join(lines)
+    if result.count("\nmesh:\n") + (1 if result.startswith("mesh:\n") else 0) != 1:
+        raise RuntimeError("生成的 mesh: 段数量异常")
+    if result.count("- name: 'Tailscale'") != 1:
+        raise RuntimeError("生成的 Tailscale 策略组数量异常")
+    if "type: tailscale" in result or "type: 'tailscale'" in result:
+        raise RuntimeError("生成结果仍包含旧的 proxies.type: tailscale")
+
+    with open(TARGET, "w", encoding="utf-8", newline="") as f:
+        f.write(result)
+    return TARGET
 
 
 def main():
-    if not AUTH_KEY:
-        print("错误: 环境变量 TAILSCALE_AUTH_KEY 未设置, 拒绝注入空 auth-key", file=sys.stderr)
+    try:
+        target = generate()
+    except Exception as exc:
+        print(f"错误: {exc}", file=sys.stderr)
         return 1
-    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    changed = False
-    for rel_path, blocks in TARGETS:
-        path = os.path.join(repo_root, rel_path)
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-        for begin, end, block, anchor, *rest in blocks:
-            text, _ = apply_block(text, begin, end, block, anchor,
-                                  rest[0] if len(rest) > 0 else False,
-                                  rest[1] if len(rest) > 1 else True)
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
-        changed = True
-        print(f"patched: {rel_path}")
-    return 0 if changed else 1
+    print(f"generated: {target.relative_to(ROOT)}")
+    return 0
 
 
 if __name__ == "__main__":

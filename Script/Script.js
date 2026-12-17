@@ -884,15 +884,6 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
     proxies: ['默认代理', '直连', ...groupNamesOfSelect],
     icon: `${iconBaseUrl}Stack.svg`,
   });
-  // <<<TAILSCALE-GROUP>>>
-  // functionalGroups 每次运行都会重新构建, 天然唯一, 直接追加即可
-  functionalGroups.push({
-    ...selectBaseOption,
-    name: 'Tailscale',
-    proxies: ['TAILSCALE', '直连'],
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Network.png',
-  });
-  // <<<TAILSCALE-GROUP-END>>>
 
   const directGroup = {
     ...selectBaseOption,
@@ -1768,12 +1759,6 @@ function main(config) {
   newConfig['hosts'] = hosts;
 
   newConfig['rules'] = [
-    // <<<TAILSCALE-RULES>>>
-    // Tailscale 网段优先（置于最前）
-    'IP-CIDR,100.64.0.0/10,Tailscale,no-resolve',
-    'IP-CIDR,100.100.100.100/32,Tailscale,no-resolve',
-    'DOMAIN-SUFFIX,ts.net,Tailscale',
-    // <<<TAILSCALE-RULES-END>>>
     ...priorityRules,
     ...prefixRules,
     ...(ruleOptionsEnable.屏蔽代理QUIC流量 ? blockForeignQuic : []),
@@ -1824,31 +1809,6 @@ function main(config) {
   };
 
   newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];
-
-  // <<<TAILSCALE-PROXY>>>
-  // 幂等: 脚本被重复应用(全局+订阅)时, 去重所有节点并注入 TAILSCALE
-  const seenNames = new Set();
-  newConfig['proxies'] = newConfig['proxies'].filter((p) => {
-    if (!p || !p.name) return true;
-    if (seenNames.has(p.name)) return false;
-    seenNames.add(p.name);
-    return true;
-  });
-  if (!newConfig['proxies'].some((p) => p.name === 'TAILSCALE')) {
-    newConfig['proxies'].push({
-      name: 'TAILSCALE',
-      type: 'tailscale',
-      hostname: 'flclash-android',
-      'auth-key': 'tskey-auth-PLACEHOLDER',
-      'control-url': 'https://controlplane.tailscale.com',
-      'state-dir': './tailscale',
-      ephemeral: false,
-      udp: true,
-      'accept-routes': true,
-      'ip-version': 'ipv4-prefer',
-    });
-  }
-  // <<<TAILSCALE-PROXY-END>>>
   newConfig['proxy-groups'] = [
     globalGroup,
     ...functionalGroups,

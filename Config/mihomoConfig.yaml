@@ -44,19 +44,6 @@ proxy-providers:
 # 节点配置，可添加自定义节点
 proxies:
   - { name: '🇨🇳 直连 | 双栈', type: direct }
-
-  # <<<TAILSCALE-PROXY>>>
-  - name: TAILSCALE
-    type: tailscale
-    hostname: flclash-android
-    auth-key: tskey-auth-PLACEHOLDER
-    control-url: https://controlplane.tailscale.com
-    state-dir: ./tailscale
-    ephemeral: false
-    udp: true
-    accept-routes: true
-    ip-version: ipv4-prefer
-  # <<<TAILSCALE-PROXY-END>>>
   - { name: '🇨🇳 直连 | IPv4优先', type: direct, ip-version: ipv4-prefer }
   - { name: '🇨🇳 直连 | IPv6优先', type: direct, ip-version: ipv6-prefer }
   - { name: '🇨🇳 直连 | 仅IPv4', type: direct, ip-version: ipv4 }
@@ -632,14 +619,6 @@ proxy-groups:
     proxies: ['🇨🇳 直连 | 双栈', '🇨🇳 直连 | IPv4优先', '🇨🇳 直连 | IPv6优先', '🇨🇳 直连 | 仅IPv4', '🇨🇳 直连 | 仅IPv6']
     icon: 'https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/China.svg'
 
-  # <<<TAILSCALE-GROUP>>>
-  # Tailscale 策略组
-  - name: 'Tailscale'
-    <<: *group_common_select
-    proxies: ['TAILSCALE', '直连']
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Network.png'
-  # <<<TAILSCALE-GROUP-END>>>
-
   # 定义地区策略组
   - name: '香港'
     <<: [*group_common_select, *HK_filter]
@@ -717,12 +696,6 @@ proxy-groups:
 # --- 路由规则 (Rules) ---
 
 rules:
-  # <<<TAILSCALE-RULES>>>
-  # Tailscale 网段优先（置于最前）
-  - IP-CIDR,100.64.0.0/10,Tailscale,no-resolve
-  - IP-CIDR,100.100.100.100/32,Tailscale,no-resolve
-  - DOMAIN-SUFFIX,ts.net,Tailscale
-  # <<<TAILSCALE-RULES-END>>>
   # 广告拦截
   - RULE-SET,category-ads,AdBlock
 

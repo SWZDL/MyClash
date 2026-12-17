@@ -18,8 +18,6 @@ jobs:
           fetch-depth: 0
 
       - name: Sync upstream and apply custom changes
-        env:
-          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -32,22 +30,57 @@ jobs:
           else
             # Keep this fork's workflows unchanged: GITHUB_TOKEN cannot push
             # commits that create or modify files under .github/workflows.
+            # Upstream-only workflow files cause modify/delete conflicts, so let
+            # git merge report them and resolve only workflow paths below.
+            set +e
             git merge upstream/main --no-commit --no-ff -X theirs
-            git restore --source=HEAD --staged --worktree -- .github/workflows
-            git commit --no-edit
+            merge_status=$?
+            set -e
+
+            if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+              git rm -r -f --ignore-unmatch -- .github/workflows
+              git checkout HEAD -- .github/workflows
+              git add -A .github/workflows
+
+              unresolved="$(git diff --name-only --diff-filter=U)"
+              if [ -n "$unresolved" ]; then
+                echo "Unresolved conflicts outside .github/workflows:"
+                echo "$unresolved"
+                git merge --abort
+                exit 1
+              fi
+              git commit --no-edit
+            elif [ "$merge_status" -ne 0 ]; then
+              echo "git merge failed with status $merge_status"
+              exit "$merge_status"
+            fi
           fi
 
+          # 保留本分支自定义规则：兜底直连、移除通配 system 策略及 MATCH 后的 UDP 规则
           sed -i "/MATCH,/s/'漏网之鱼'/'直连'/" Script/Script.js
           sed -i "/MATCH,/s/'漏网之鱼'/'直连'/" Script/mihomoScript.js
           sed -i 's/  - MATCH,漏网之鱼/  - MATCH,直连/' Config/mihomoConfig.yaml
           sed -i 's/  - MATCH,漏网之鱼/  - MATCH,直连/' Config/mihomoConfigLite.yaml
 
-          # 重新注入 Tailscale 自定义配置（幂等，可重复执行）
+          CUSTOM_FILES=(
+            Config/mihomoConfig.yaml
+            Config/mihomoConfigLite.yaml
+            Config/concordConfig.yaml
+            Config/concordConfigLite.yaml
+            Script/Script.js
+            Script/mihomoScript.js
+            Script/concordScript.js
+            Script/concordScriptLite.js
+          )
+          sed -i "/'[*]': 'system'/d" "${CUSTOM_FILES[@]}"
+          sed -i "/NETWORK,UDP,REJECT/d; /当代理 UDP 流量没有匹配上/d" "${CUSTOM_FILES[@]}"
+
+          # 从干净的 Concord 配置生成独立的 Tailscale 配置，主配置与脚本不再注入 Tailscale
           python3 .github/apply-tailscale.py
 
           if ! git diff --quiet; then
-            git add Config/mihomoConfig.yaml Config/mihomoConfigLite.yaml Script/Script.js Script/mihomoScript.js Test/suites/integration.js .github/apply-tailscale.py
-            git commit -m "chore: apply custom patches (MATCH direct / Tailscale)"
+            git add "${CUSTOM_FILES[@]}" Config/concordConfigTailscale.yaml
+            git commit -m "chore: apply custom patches (MATCH direct / rules cleanup / Tailscale config)"
           fi
 
           if [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then
