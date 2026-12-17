@@ -2,11 +2,9 @@
 
 Tailscale 只通过独立的覆写脚本 [concordScriptTailscale.js](../Script/concordScriptTailscale.js) 启用；默认配置文件与默认覆写脚本（含 `concordScript.js`、`concordScriptLite.js`）仍不包含 Tailscale。
 
-本项目不包含任何代理服务器或订阅信息，因此不下发 Tailscale 静态配置。该脚本只接收并覆写你已有的订阅，在需要的设备上追加：
+本项目不包含任何代理服务器或订阅信息，因此不下发 Tailscale 静态配置。该脚本只接收并覆写你已有的订阅，在需要的设备上追加顶层 `mesh.tailscale`（`enable: true`）。
 
-- 顶层 `mesh.tailscale`（`enable: true`）
-- `Tailscale` 策略组（成员 `TAILSCALE` / `直连`，使用 Concord 内置 `TAILSCALE` 出站）
-- 优先规则：`100.64.0.0/10`、`100.100.100.100/32`、`ts.net`
+启用 `mesh.tailscale` 后，Concord 会自动提供内置 Tailscale 出站（加入 `GLOBAL`，不参与 `include-all`），并在规则/分流模式之前自动接管 tailnet 域名、IP、split-DNS 后缀和已接受的子网路由。因此脚本**不再创建 `Tailscale` 策略组或专用规则**：即使客户端移除脚本返回的 `mesh`（例如 FlClash 自带 Tailscale 开关关闭时），也不会因引用不存在的 `TAILSCALE` 而出 `proxy group[7]:Tailscale: 'TAILSCALE' not found`。
 
 脚本不会把 Tailscale 写进 `proxies`：`type: tailscale` 会被 Concord 搁置，并提示 `proxy type 'tailscale' is not supported; use 'mesh.tailscale' instead`。
 
@@ -19,7 +17,7 @@ Tailscale 只通过独立的覆写脚本 [concordScriptTailscale.js](../Script/c
    https://raw.githubusercontent.com/SWZDL/MyClash/main/Script/concordScriptTailscale.js
    ```
 
-3. **FlClash 用户**：还需在「设置 → Tailscale」启用 Tailscale，并填写自己的 hostname、auth-key（以及自建 Headscale 的 control-url）。当前 FlClash 会用客户端 Tailscale 设置覆盖或移除脚本返回的 `mesh`，因此以 App 设置为准；脚本内的 `mesh.tailscale` 供直接读取配置的 Concord 客户端使用。
+3. **FlClash 用户**：还需在「设置 → Tailscale」启用 Tailscale，并填写自己的 hostname、auth-key（以及自建 Headscale 的 control-url）。FlClash 会用客户端 Tailscale 设置覆盖或移除脚本返回的 `mesh`：**开关关闭时 `TAILSCALE` 出站不会被注入，脚本等同于未启用 Tailscale（但不会再报策略组找不到）**；开启时以 App 设置为准。脚本内的 `mesh.tailscale` 供直接读取配置的 Concord 客户端使用。
 4. 不需要 Tailscale 的其他设备继续使用默认脚本/配置即可，不要导入本脚本。
 
 ## 自定义 Tailscale 参数
@@ -40,7 +38,7 @@ const tailscaleMeshConfig = {
 
 - `auth-key`：`tskey-auth-...` 预授权 Key；不要提交到公开仓库。通过 URL 导入时无法修改它——直接读取脚本 `mesh` 的 Concord 客户端可下载脚本、填入私有 Key 后改用「文件导入」；FlClash 用户在自己的 Tailscale 设置里填写。
 - `hostname`：多台设备建议使用不同主机名；`accept-routes` 在不需要子网路由时设为 `false`；自建 Headscale 修改 `control-url`（必须带 `http://` 或 `https://`）。
-- 不要把 `type: tailscale` 加回 `proxies`，也不要把本脚本地址填到「配置页 → 通过URL导入」（那是 YAML 配置文件入口）；本脚本只能导入到「配置脚本」。
+- 不要把 `type: tailscale` 加回 `proxies`，也不要自行添加引用 `TAILSCALE` 的策略组/规则（客户端移除 `mesh` 时会报找不到该出站）；不要把本脚本地址填到「配置页 → 通过URL导入」（那是 YAML 配置文件入口）。
 
 ## 生成与维护
 

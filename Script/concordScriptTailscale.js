@@ -12,7 +12,8 @@
 
 // --- Tailscale 独立配置（仅本脚本启用）---
 // 脚本只覆写用户已有的订阅配置，本项目不包含任何代理服务器信息。
-// FlClash 用户请在客户端「设置 → Tailscale」启用并填写自己的 Key；客户端可能覆盖或移除脚本返回的 mesh。
+// 启用后由 Concord 提供内置 Tailscale 出站并自动接管 tailnet 域名/IP/路由，无需额外策略组或规则。
+// FlClash 用户请在客户端「设置 → Tailscale」启用并填写自己的 Key；FlClash 会移除或覆盖脚本返回的 mesh，以客户端设置为准。
 // 其他直接读取脚本 mesh 的 Concord 客户端：请下载脚本，在下方填写自己的 auth-key/hostname 后改用文件导入。
 const tailscaleMeshConfig = {
   enable: true,
@@ -1191,14 +1192,6 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups, customize
     icon: `${iconBaseUrl}Stack.svg`,
   });
 
-  // Tailscale 策略组（Concord 启用 mesh.tailscale 后提供内置 TAILSCALE 出站）
-  functionalGroups.push({
-    ...selectBaseOption,
-    name: 'Tailscale',
-    proxies: ['TAILSCALE', '直连'],
-    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Network.png',
-  });
-
   const directGroup = {
     ...selectBaseOption,
     name: '直连',
@@ -2081,10 +2074,6 @@ function main(config) {
   newConfig['hosts'] = hosts;
 
   newConfig['rules'] = [
-    // Tailscale 网段优先（置于最前）
-    'IP-CIDR,100.64.0.0/10,Tailscale,no-resolve',
-    'IP-CIDR,100.100.100.100/32,Tailscale,no-resolve',
-    'DOMAIN-SUFFIX,ts.net,Tailscale',
     ...priorityRules,
     ...prefixRules,
     ...(ruleOptionsEnable.屏蔽代理QUIC流量 ? blockForeignQuic : []),
