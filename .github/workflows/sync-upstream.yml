@@ -75,12 +75,12 @@ jobs:
           sed -i "/'[*]': 'system'/d" "${CUSTOM_FILES[@]}"
           sed -i "/NETWORK,UDP,REJECT/d; /当代理 UDP 流量没有匹配上/d" "${CUSTOM_FILES[@]}"
 
-          # 从干净的 Concord 配置生成独立的 Tailscale 配置，主配置与脚本不再注入 Tailscale
+          # 从干净的 Concord 全量版脚本生成独立的 Tailscale 覆写脚本，默认脚本不再注入 Tailscale
           python3 .github/apply-tailscale.py
 
           if ! git diff --quiet; then
-            git add "${CUSTOM_FILES[@]}" Config/concordConfigTailscale.yaml
-            git commit -m "chore: apply custom patches (MATCH direct / rules cleanup / Tailscale config)"
+            git add "${CUSTOM_FILES[@]}" Script/concordScriptTailscale.js
+            git commit -m "chore: apply custom patches (MATCH direct / rules cleanup / Tailscale script)"
           fi
 
           if [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then

@@ -95,7 +95,7 @@ concord 版本不是新写的配置，而是从 mihomo 版逐项裁剪而来，�
 
 这些是 Concord 与 mihomo 的固有差异，和本仓库的配置无关，遇到时不必当成故障：
 
-- **不支持的节点不会让整份配置失败**，而是被单独「搁置」并告警。`proxies` 中的 `type: tailscale`（需要 Tailscale 时请改用独立的 [concordConfigTailscale.yaml](../Config/concordConfigTailscale.yaml)，通过顶层 `mesh.tailscale` 启用）、Easytier、Zerotier、OpenVPN、Masque、Sudoku、kcp 系传输、restls / jls / kcptun 插件、SSR 的 `chacha20` / `xchacha20` 等都在此列。若某个策略组因此变空、或你选中的节点被搁置，该组会直接拒绝连接，不会自动改选别的节点（除非配置了 `empty-fallback`，本仓库配置为 `REJECT`）。
+- **不支持的节点不会让整份配置失败**，而是被单独「搁置」并告警。`proxies` 中的 `type: tailscale`（需要 Tailscale 时请改用独立的 [concordScriptTailscale.js](../Script/concordScriptTailscale.js) 覆写脚本，通过顶层 `mesh.tailscale` 启用）、Easytier、Zerotier、OpenVPN、Masque、Sudoku、kcp 系传输、restls / jls / kcptun 插件、SSR 的 `chacha20` / `xchacha20` 等都在此列。若某个策略组因此变空、或你选中的节点被搁置，该组会直接拒绝连接，不会自动改选别的节点（除非配置了 `empty-fallback`，本仓库配置为 `REJECT`）。
 - **拨号不重试**。mihomo 会在 5 秒内重试最多 10 次，Concord 一条连接只拨一次，失败即失败，弱网下体感是切换变干脆、但偶发失败不再自愈。
 - **`GEOIP` 只认 mmdb**。`geodata-mode`、`geox-url.geoip` 被忽略；只存在于自定义 `GeoIP.dat` 里的代码不会匹配。本仓库不使用 `GEOIP` 规则，不受影响。
 - **TUN 行为更强势**：开启 `auto-route` 后 Concord 会把 TUN 设为系统解析器（macOS 也一样），`dns-mode` 不被读取；`tun.gso` 只告警不生效；节点的 `tfo` 在 macOS / Windows 上不起作用。

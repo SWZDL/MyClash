@@ -84,6 +84,16 @@ https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/mihomoScript.js
 https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/Script.js
 ```
 
+- **Tailscale 版（FlClash / Concord 全量版）**
+
+[concordScriptTailscale.js](/Script/concordScriptTailscale.js)，复制下面这个链接使用👇👇👇
+
+```text
+https://raw.githubusercontent.com/SWZDL/MyClash/main/Script/concordScriptTailscale.js
+```
+
+仅需要在 Tailscale 设备上使用；脚本只覆写你已有的订阅配置，不包含任何代理服务器信息。默认全量版、精简版及配置文件均不含 Tailscale。FlClash 用法与注意事项见 [Tailscale 独立脚本说明](/Docs/Tailscale.md)。
+
 |                                                                                   |
 | --------------------------------------------------------------------------------- |
 | ![img](https://raw.githubusercontent.com/AIsouler/MyClash/main/Image/import.webp) |
@@ -118,14 +128,6 @@ https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/mihomoConfig.yaml
 
 ```text
 https://raw.githubusercontent.com/AIsouler/MyClash/main/Config/mihomoConfigLite.yaml
-```
-
-### Tailscale（独立配置，不是覆写脚本）
-
-默认配置与覆写脚本均不再包含 Tailscale。需要 Tailscale 的 FlClash（Concord 内核）设备，请在「配置」页点击「导入 → 通过URL导入」单独添加 [concordConfigTailscale.yaml](/Config/concordConfigTailscale.yaml)，**不要**粘贴到「扩展模式 → 配置脚本」中（那是 JS 覆写脚本入口）。导入后填写自己的订阅链接与 `mesh.tailscale.auth-key`，详见 [Tailscale 独立配置说明](/Docs/Tailscale.md)。
-
-```text
-https://raw.githubusercontent.com/SWZDL/MyClash/main/Config/concordConfigTailscale.yaml
 ```
 
 ---
