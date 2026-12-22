@@ -57,8 +57,8 @@ jobs:
           fi
 
           # 保留本分支自定义规则：兜底直连、移除通配 system 策略及 MATCH 后的 UDP 规则
-          sed -i "/MATCH,/s/'漏网之鱼'/'直连'/" Script/Script.js
           sed -i "/MATCH,/s/'漏网之鱼'/'直连'/" Script/mihomoScript.js
+          sed -i "/MATCH,/s/'漏网之鱼'/'直连'/" Script/mihomoScriptLite.js
           sed -i 's/  - MATCH,漏网之鱼/  - MATCH,直连/' Config/mihomoConfig.yaml
           sed -i 's/  - MATCH,漏网之鱼/  - MATCH,直连/' Config/mihomoConfigLite.yaml
 
@@ -67,8 +67,8 @@ jobs:
             Config/mihomoConfigLite.yaml
             Config/concordConfig.yaml
             Config/concordConfigLite.yaml
-            Script/Script.js
             Script/mihomoScript.js
+            Script/mihomoScriptLite.js
             Script/concordScript.js
             Script/concordScriptLite.js
           )
