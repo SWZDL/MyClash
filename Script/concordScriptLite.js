@@ -62,9 +62,6 @@ const prefixRules = [
   'RULE-SET,nvidia_cn,直连',
   'RULE-SET,apple_cn,直连',
   'RULE-SET,microsoft_cn,直连',
-  'DOMAIN,fsend.cn,直连',
-  'DOMAIN,international-gfe.download.nvidia.com,直连',
-  'DOMAIN-SUFFIX,ctaiot.com,直连',
 ];
 
 // 此处添加自定义节点，填入下方[]内（可选，留空则不生成“自建节点”策略组）
@@ -321,7 +318,7 @@ const urlTestBaseOption = {
   interval: 600,
   lazy: true,
   tolerance: 50,
-  'exclude-type': 'DIRECT',
+  'exclude-type': 'direct',
   icon: `${iconBaseUrl}Auto.svg`,
   hidden: true,
 };
@@ -333,7 +330,7 @@ const smartBaseOption = {
   interval: 600,
   lazy: true,
   tolerance: 50,
-  'exclude-type': 'DIRECT',
+  'exclude-type': 'direct',
   icon: `${iconBaseUrl}Smart.svg`,
   hidden: true,
 };
@@ -557,7 +554,8 @@ function filterAndNormalizeProxies(config) {
 
   const filteredRawProxies = originalProxies.filter((proxy) => {
     const type = String(proxy.type ?? '').toLowerCase();
-    if (type === 'direct' || type === 'reject' || type === 'rematch') return false;
+    if (type === 'direct' || type === 'reject' || type === 'rematch' || type === 'tailscale' || type === 'dns')
+      return false;
 
     const matchableName = toMatchableName(proxy.name);
     const matchedNodeGroups = getMatchedNodeGroups(proxy.name);

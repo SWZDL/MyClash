@@ -1,6 +1,6 @@
 # MyClash 覆写脚本测试
 
-对 `Script/` 下四个覆写脚本的自动化测试（mihomo 版：`Script.js` / `mihomoScript.js`；concord 版：`concordScript.js` / `concordScriptLite.js`）：四个脚本**共用同一套** Node 单元+集成断言，并全部参与 QuickJS 验证。
+对 `Script/` 下四个覆写脚本的自动化测试（mihomo 版：`mihomoScriptLite.js` / `mihomoScript.js`；concord 版：`concordScript.js` / `concordScriptLite.js`）：四个脚本**共用同一套** Node 单元+集成断言，并全部参与 QuickJS 验证。
 
 ## 运行方式
 
@@ -39,7 +39,7 @@ pnpm install
 ### 范围说明
 
 - `suites/unit.js` 与 `suites/integration.js` 是唯一一份断言源码，四个脚本只作为数据条目（`lib/scripts.js`）传入，不存在 concord 专属副本。
-- 引擎/版本固有差异只决定「用例是否注册」，不写进断言内部：`Compatible_With_Bettbox` 仅 mihomo 版声明（concord 版跳过「Bettbox 第一页注册」用例）；韩国地区组按 `meta.regions` 判断（concord 精简版与 `Script.js` 无）。
+- 引擎/版本固有差异只决定「用例是否注册」，不写进断言内部：`Compatible_With_Bettbox` 仅 mihomo 版声明（concord 版跳过「Bettbox 第一页注册」用例）；韩国地区组按 `meta.regions` 判断（concord 精简版与 `mihomoScriptLite.js` 无）。
 - QuickJS 验证覆盖全部四个脚本（语法解析 + 顶层执行 + `main()` 产出结构）。
 
 ### 单元测试（纯函数）
@@ -57,7 +57,7 @@ pnpm install
 
 ### 集成测试（main 覆写）
 
-- 节点过滤（DIRECT/REJECT/rematch/信息节点）、标准化补国旗、dialer-proxy 修复
+- 节点过滤（direct/reject/rematch/dns/信息节点，Concord 版另过滤 tailscale）、标准化补国旗、dialer-proxy 修复
 - 节点名含零宽字符（`invisibleCharsSubscription`）：地区识别、信息节点过滤、倍率判断均不受影响；且节点名**不被改写**（不可见字符原样保留，只额外补国旗），dialer-proxy 引用照常同步
 - GLOBAL 策略组聚合所有策略组
 - DNS 与 hosts（`default-nameserver` 与 `proxy-server-nameserver` 分别使用固定公共 DNS；私有 DNS 取自 `nameserver` 与 `proxy-server-nameserver` 的并集，剔除公共 DNS 与指向本地监听的地址后剥离 `#` 后缀；节点域名策略合并 `nameserver-policy` 与 `proxy-server-nameserver-policy`（同名键后者覆盖）；公共 DNS 过滤按 host 判定：IP 归一化后精确比对、域名只匹配 host 关键字，路径/查询串中的关键字不参与；指向本地监听的 DNS（判定规则见下）一并过滤）
@@ -74,7 +74,7 @@ pnpm install
 - 家宽节点：生成“家宽节点”组（含 Home 图标），地区家宽节点同时归地区组，无地区关键词的家宽节点入“其他节点”组；`生成家宽节点组=false` 时不再生成该组，节点仍按地区 / 其他节点归类
 - 自定义节点：未配置时不生成自定义节点组；配置后生成自定义节点组（链式代理启用时名“链式落地”，否则“自建节点”）、重名加“自建-”前缀、不参与 hosts 改写与 DNS 域名处理、默认代理/GLOBAL/手动选择包含自定义节点
 - 链式代理：启用后自定义节点强制 `dialer-proxy` 指向“链式中转”组（覆盖已有值），该组仅含订阅节点且仅嵌套进 GLOBAL；未启用时自定义节点组名为“自建节点”、不生成“链式中转”组
-- 异常场景（空节点、仅 DIRECT/REJECT/rematch 类型、全部可过滤节点 → 抛错）
+- 异常场景（空节点、仅 direct/reject/rematch/dns 类型、全部可过滤节点 → 抛错；Concord 版含仅 tailscale 类型）
 
 ## 文件结构
 
