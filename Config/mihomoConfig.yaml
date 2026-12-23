@@ -13,7 +13,7 @@ proxy_providers_common:
     interval: 86400,
     proxy: DIRECT,
     exclude-type: 'direct|reject|rematch|dns',
-    health-check: { enable: true, url: https://www.apple.com/library/test/success.html, interval: 600, lazy: true },
+    health-check: { enable: true, url: https://captive.apple.com, interval: 600, lazy: true },
   }
 
 # 全局过滤节点
@@ -386,7 +386,7 @@ group_common_select:
     timeout: 5000,
     max-failed-times: 3,
     empty-fallback: REJECT,
-    url: 'https://www.apple.com/library/test/success.html',
+    url: 'https://captive.apple.com',
   }
 
 group_common_auto:
@@ -396,28 +396,12 @@ group_common_auto:
     timeout: 5000,
     max-failed-times: 3,
     empty-fallback: REJECT,
-    url: 'https://www.apple.com/library/test/success.html',
+    url: 'https://captive.apple.com',
     lazy: true,
     tolerance: 50,
     include-all: true,
     exclude-type: 'direct',
     icon: 'https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Auto.svg',
-    hidden: true,
-  }
-
-group_common_load:
-  &group_common_load {
-    type: load-balance,
-    interval: 600,
-    timeout: 5000,
-    max-failed-times: 3,
-    empty-fallback: REJECT,
-    url: 'https://www.apple.com/library/test/success.html',
-    lazy: true,
-    strategy: 'sticky-sessions',
-    include-all: true,
-    exclude-type: 'direct',
-    icon: 'https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/RoundRobin.svg',
     hidden: true,
   }
 
@@ -429,7 +413,6 @@ proxies_default:
         '默认代理',
         '手动选择',
         '自动选择',
-        '负载均衡',
         '香港',
         '日本',
         '美国',
@@ -449,7 +432,6 @@ proxies_direct:
         '默认代理',
         '手动选择',
         '自动选择',
-        '负载均衡',
         '直连',
         '香港',
         '日本',
@@ -504,7 +486,6 @@ proxy-groups:
         '家宽节点',
         '手动选择',
         '自动选择',
-        '负载均衡',
         '其他节点',
       ]
     icon: 'https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/Proxy.svg'
@@ -517,9 +498,6 @@ proxy-groups:
 
   - name: '自动选择'
     <<: *group_common_auto
-
-  - name: '负载均衡'
-    <<: *group_common_load
 
   - name: 'FCM'
     <<: [*group_common_select, *proxies_direct]
