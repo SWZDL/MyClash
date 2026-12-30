@@ -37,16 +37,16 @@ const tailscaleMeshConfig = {
 
 ANCHOR_STATIC = "// --- 静态配置区域 ---\n"
 
-ANCHOR_OUTPUT = """  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];
-  newConfig['proxy-groups'] = [
+ANCHOR_OUTPUT = """
+  return newConfig;
 """
 
-TAILSCALE_OUTPUT_BLOCK = """  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];
-
+TAILSCALE_OUTPUT_BLOCK = """
   newConfig['mesh'] = {
     tailscale: { ...tailscaleMeshConfig },
   };
-  newConfig['proxy-groups'] = [
+
+  return newConfig;
 """
 
 
@@ -77,7 +77,7 @@ def generate():
     require_once(text, ANCHOR_STATIC, "静态配置区域")
     text = text.replace(ANCHOR_STATIC, ANCHOR_STATIC + "\n" + TAILSCALE_CONFIG_BLOCK, 1)
 
-    require_once(text, ANCHOR_OUTPUT, "proxies/proxy-groups 输出")
+    require_once(text, ANCHOR_OUTPUT, "newConfig 返回")
     text = text.replace(ANCHOR_OUTPUT, TAILSCALE_OUTPUT_BLOCK, 1)
 
     checks = {
